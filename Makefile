@@ -141,10 +141,10 @@ validate:
 		-H "Origin: $$FRONTEND_URL" \
 		| grep -i "access-control-allow-origin" | tr -d '\r'); \
 	echo "  $$CORS_ORIGIN"; \
-	if echo "$$CORS_ORIGIN" | grep -q "cloudfront"; then \
-		echo "  ✅  CORS header present"; \
+	if echo "$$CORS_ORIGIN" | grep -qiF "allow-origin: $$FRONTEND_URL"; then \
+		echo "  ✅  CORS allows $$FRONTEND_URL"; \
 	else \
-		echo "  ⚠️   CORS header missing — check Lambda CORS config"; \
+		echo "  ⚠️   CORS header missing or not $$FRONTEND_URL"; \
 	fi
 	@CLIENT_ID=$$(aws cloudformation describe-stacks \
 		--stack-name $(CF_STACK) \

@@ -20,7 +20,12 @@ const REQUIRED = {
 const OPTIONAL = {
   APP_NAME: 'lawt', // prefix of function names and other physical names
   STACK_NAME: 'LawtStack', // CloudFormation stack name
+  FRONTEND_DOMAIN: '', // your own host name for the web app; empty means the CloudFront name
+  FRONTEND_CERT_ARN: '', // ACM certificate for that host name, in us-east-1
 };
+
+// Lower case only: browsers send the origin in lower case and the API compares it exactly.
+const HOST_NAME = /^([a-z0-9-]+\.)+[a-z0-9-]+$/;
 
 function readEnvFile(file) {
   if (!fs.existsSync(file)) return {};
@@ -33,10 +38,22 @@ function readEnvFile(file) {
   return out;
 }
 
+function checkCustomDomain({ FRONTEND_DOMAIN: domain, FRONTEND_CERT_ARN: certificate }) {
+  if (!domain && !certificate) return;
+  if (!domain || !certificate) {
+    throw new Error('Set both FRONTEND_DOMAIN and FRONTEND_CERT_ARN, or neither.');
+  }
+  if (!HOST_NAME.test(domain)) {
+    throw new Error(
+      `FRONTEND_DOMAIN must be a lower-case host name such as photos.example.com, got "${domain}".`,
+    );
+  }
+}
+
 /** Loads and validates the deployment settings; throws one error listing everything missing. */
-function loadConfig() {
-  const fromFile = readEnvFile(ENV_FILE);
-  const pick = (key) => process.env[key] || fromFile[key] || '';
+function loadConfig({ env = process.env, file = ENV_FILE } = {}) {
+  const fromFile = readEnvFile(file);
+  const pick = (key) => env[key] || fromFile[key] || '';
   const cfg = {};
   const missing = [];
   for (const key of Object.keys(REQUIRED)) {
@@ -49,6 +66,7 @@ function loadConfig() {
     );
   }
   for (const [key, fallback] of Object.entries(OPTIONAL)) cfg[key] = pick(key) || fallback;
+  checkCustomDomain(cfg);
   return cfg;
 }
 
