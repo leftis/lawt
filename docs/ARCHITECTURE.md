@@ -67,6 +67,7 @@ A second CloudFront distribution (`DownloadCloudFront`, OAI) fronts the photo bu
 ## Infra
 - One CDK stack; frontend deployed by `BucketDeployment` from `frontend/dist` (so build **before** synth/deploy).
 - Cognito pool/client and photo bucket are **imported by hard-coded ID**, not created.
+- Web app address: the CloudFront name, or `FRONTEND_DOMAIN` when set (needs `FRONTEND_CERT_ARN`, a certificate in `us-east-1`; DNS is managed outside the stack). The API allows only that one origin.
 - Frontend distribution: caching disabled. CORS: `defaultCorsPreflight` for the CloudFront origin + manual `addCorsOptions` on each resource (AGENTS.md warns manual OPTIONS can collide; it currently synths).
 
 ## Known weaknesses (detail + priority in TODO.md)

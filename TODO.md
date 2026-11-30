@@ -100,3 +100,4 @@ Convention: `[ ]` open, `[x]` done (add date + commit). Effort: S <1h, M half-da
 
 ## Done
 - [x] 2026-09-24 Project scaffolding: CLAUDE.md, docs/ARCHITECTURE.md, TODO.md, project skills, memory; redacted secrets in `.pi/progress.md`.
+- [x] 2026-11-30 Optional custom domain for the web app: `FRONTEND_DOMAIN` and `FRONTEND_CERT_ARN` in `lawt.env` (README, "Custom domain").

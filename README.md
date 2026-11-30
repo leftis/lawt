@@ -186,6 +186,33 @@ Then run without `folder` and with a larger `limit` (the default is 25) until th
 
 Rough speed: about 8,000 photos took 22 minutes with six parallel workers.
 
+### Custom domain (optional)
+
+Do this after the first deploy, when you know the CloudFront name (the host in `FrontendURL`).
+
+1. In AWS Certificate Manager, in region **us-east-1** (CloudFront reads certificates only from there),
+   request a public certificate for your host name, for example `photos.example.com`. Choose DNS
+   validation, add the record it shows to your DNS zone and keep it there, so the certificate renews.
+2. Add both settings to `lawt.env`:
+
+   ```
+   FRONTEND_DOMAIN=photos.example.com
+   FRONTEND_CERT_ARN=arn:aws:acm:us-east-1:123456789012:certificate/<id>
+   ```
+
+3. On the Cognito app client, add `https://photos.example.com/` as an allowed callback URL and
+   sign-out URL.
+4. In `frontend/.env.production`, set `VITE_COGNITO_LOGIN_REDIRECT` and
+   `VITE_COGNITO_LOGOUT_REDIRECT` to `https://photos.example.com/`.
+5. In your DNS zone, add a CNAME record from `photos.example.com` to the CloudFront name. That
+   address shows an error until the next step is done.
+6. Deploy: `make deploy CDK_FLAGS='-c enablePipeline=true'`
+
+lawt never creates or changes DNS records. After this deploy the API accepts only your domain, so the
+app no longer works on the CloudFront name. The stack output `FrontendDnsTarget` keeps showing that
+name. To undo, remove the two settings, set the two redirect values back to the CloudFront URL,
+deploy again, and delete the CNAME record.
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
@@ -225,6 +252,8 @@ have a record. Add `"force": true` to the payload to re-render them, for example
 | `COGNITO_DOMAIN` | Hosted UI host of that pool |
 | `APP_NAME` (optional) | Prefix of function names. Default `lawt`. |
 | `STACK_NAME` (optional) | CloudFormation stack name. Default `LawtStack`. |
+| `FRONTEND_DOMAIN` (optional) | Your own host name for the web app. See [Custom domain](#custom-domain-optional). |
+| `FRONTEND_CERT_ARN` (optional) | ACM certificate for that host name, in `us-east-1`. Required with `FRONTEND_DOMAIN`. |
 
 **`frontend/.env.production`** (baked into the bundle at build time): see
 [`frontend/.env.production.example`](frontend/.env.production.example).

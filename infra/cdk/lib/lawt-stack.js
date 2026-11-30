@@ -8,6 +8,7 @@ const apigw = require('aws-cdk-lib/aws-apigateway');
 const cloudfront = require('aws-cdk-lib/aws-cloudfront');
 const cloudfront_origins = require('aws-cdk-lib/aws-cloudfront-origins');
 const secretsmanager = require('aws-cdk-lib/aws-secretsmanager');
+const acm = require('aws-cdk-lib/aws-certificatemanager');
 const path = require('path');
 
 class LawtStack extends cdk.Stack {
@@ -232,7 +233,17 @@ class LawtStack extends cdk.Stack {
       enableLogging: false,
     });
 
+    // Optional custom domain. CloudFront only takes certificates from us-east-1, so the certificate
+    // is created outside this stack. DNS records are left to whoever runs the zone.
+    const customDomain = config.FRONTEND_DOMAIN
+      ? {
+        domainNames: [config.FRONTEND_DOMAIN],
+        certificate: acm.Certificate.fromCertificateArn(this, 'FrontendCertificate', config.FRONTEND_CERT_ARN),
+      }
+      : {};
+
     const cloudFrontDistribution = new cloudfront.Distribution(this, 'FrontendDistribution', {
+      ...customDomain,
       comment: `${app} frontend`,
       defaultRootObject: 'index.html',
       errorResponses: [
@@ -259,7 +270,8 @@ class LawtStack extends cdk.Stack {
     });
 
     // ── 5. API Gateway ─────────────────────────────────────
-    const frontendUrl = `https://${cloudFrontDistribution.distributionDomainName}`;
+    // The one origin the API accepts. With a custom domain, the app stops working on the CloudFront name.
+    const frontendUrl = `https://${config.FRONTEND_DOMAIN || cloudFrontDistribution.distributionDomainName}`;
     // Rust API: serves the timeline read model from the derived bucket (read-only, no access to originals).
     const apiLambda = new lambda.Function(this, 'ApiFunction', {
       functionName: `${app}-api`,
@@ -429,6 +441,12 @@ class LawtStack extends cdk.Stack {
       value: frontendUrl,
       description: 'Frontend URL (CloudFront)',
     });
+    if (config.FRONTEND_DOMAIN) {
+      new cdk.CfnOutput(this, 'FrontendDnsTarget', {
+        value: cloudFrontDistribution.distributionDomainName,
+        description: 'Point the CNAME record of FRONTEND_DOMAIN at this name',
+      });
+    }
     new cdk.CfnOutput(this, 'DownloadCDNURL', {
       value: `https://${downloadCloudFront.distributionDomainName}`,
       description: 'Download CDN URL (for S3 files)',

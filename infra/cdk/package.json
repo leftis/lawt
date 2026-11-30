@@ -4,6 +4,7 @@
   "scripts": {
     "build": "echo \"Build step\"",
     "synth": "cdk synth",
+    "test": "node --test test/*.test.js",
     "bootstrap": "cdk bootstrap",
     "deploy": "cdk deploy --all",
     "destroy": "cdk destroy --all"
